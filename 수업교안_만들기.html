@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수업교안 만들기</title>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+:root {
+  --bg:#f7f6f3; --sur:#fff; --sur2:#f0ede8; --bd:#e2ddd8; --bd2:#ccc8c0;
+  --tx:#1a1815; --tx2:#6b6760; --tx3:#a8a49f;
+  --ac:#2563eb; --acl:#eff4ff;
+  --red:#dc2626; --amber:#f59e0b; --ambl:#fffbeb;
+  --r:10px; --rs:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px}
+
+/* 헤더 */
+header{background:var(--sur);border-bottom:1px solid var(--bd);padding:0 20px;height:52px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.logo{font-size:15px;font-weight:700;letter-spacing:-.3px}.logo b{color:var(--ac)}
+.ver{font-size:10px;background:var(--acl);color:var(--ac);padding:2px 8px;border-radius:20px;font-weight:500}
+.hbtns{margin-left:auto;display:flex;gap:7px}
+
+/* 레이아웃 */
+.wrap{display:grid;grid-template-columns:255px 1fr;height:calc(100vh - 52px)}
+
+/* 왼쪽 패널 */
+.lpanel{background:var(--sur);border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:11px 14px 8px;border-bottom:1px solid var(--bd);font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:.08em;text-transform:uppercase}
+
+.dropzone{margin:10px;border:1.5px dashed var(--bd2);border-radius:var(--r);padding:16px 10px;text-align:center;cursor:pointer;background:var(--bg);transition:.15s}
+.dropzone:hover,.dropzone.drag{border-color:var(--ac);background:var(--acl)}
+.dropzone svg{color:var(--tx3)}
+.dropzone p{font-size:11px;color:var(--tx2);margin-top:6px;line-height:1.6}
+
+.tscroll{flex:1;overflow-y:auto;padding:6px 10px 10px}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.tgrid-empty{grid-column:1/-1;text-align:center;padding:24px 8px;font-size:11px;color:var(--tx3);line-height:1.7}
+
+.th{border:1.5px solid var(--bd);border-radius:5px;overflow:hidden;cursor:pointer;transition:.1s;background:var(--sur2)}
+.th:hover{border-color:var(--ac);transform:scale(1.03)}
+.th.used{opacity:.22;pointer-events:none}
+.th img{width:100%;display:block}
+.th .pn{font-size:9px;text-align:center;padding:2px 0;color:var(--tx3)}
+
+/* 오른쪽 패널 */
+.rpanel{display:flex;flex-direction:column;overflow:hidden}
+.rbar{padding:9px 16px;background:var(--sur);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.rbar-hint{font-size:11px;color:var(--tx3)}
+.rbar-right{margin-left:auto;display:flex;gap:6px}
+
+.rscroll{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+
+.guide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--tx3);font-size:12px;line-height:1.7;text-align:center;padding:40px}
+.guide svg{opacity:.25}
+
+/* 행 카드 */
+.rcard{background:var(--sur);border:1.5px solid var(--bd);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:border-color .1s}
+.rcard.active{border-color:var(--ac)}
+.rcard.active .rchead{background:var(--acl)}
+.rchead{padding:7px 11px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--bd);background:var(--bg)}
+.rcbadge{font-size:10px;font-weight:700;color:var(--ac);background:var(--acl);padding:2px 8px;border-radius:20px}
+.rcinfo{font-size:11px;color:var(--tx2)}
+.rcbtns{margin-left:auto;display:flex;gap:4px}
+
+.rcbody{padding:8px 10px;display:flex;gap:5px;flex-wrap:wrap;min-height:46px;align-items:flex-start}
+.rci{position:relative;height:52px;border-radius:4px;overflow:hidden;border:1px solid var(--bd);flex-shrink:0}
+.rci img{height:52px;width:auto;display:block}
+.rci .rx{position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;line-height:1}
+.rempty{font-size:11px;color:var(--tx3);padding:5px 4px;width:100%}
+
+.rcfoot{padding:7px 11px;border-top:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.achk{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2);cursor:pointer;user-select:none}
+.achk input{cursor:pointer;accent-color:var(--amber)}
+.abadge{font-size:10px;background:var(--ambl);color:#92400e;padding:2px 7px;border-radius:20px;border:1px solid #fcd34d}
+
+.rcprev{padding:4px 11px 7px;font-size:10px;color:var(--tx3);font-family:monospace;letter-spacing:.02em;background:var(--bg);border-top:1px solid var(--bd)}
+
+.addrow{border:1.5px dashed var(--bd);border-radius:var(--r);padding:10px;text-align:center;cursor:pointer;font-size:12px;color:var(--tx3);background:transparent;width:100%;font-family:inherit;transition:.15s}
+.addrow:hover{border-color:var(--ac);color:var(--ac);background:var(--acl)}
+
+/* 하단 바 */
+.sbar{padding:7px 16px;background:var(--sur);border-top:1px solid var(--bd);display:flex;align-items:center;gap:8px;font-size:11px;color:var(--tx2)}
+.chip{background:var(--sur2);border-radius:20px;padding:2px 9px;font-size:10px}
+#pmsg{flex:1;font-size:11px;color:var(--tx2)}
+
+/* 버튼 */
+.btn{font-size:12px;padding:6px 12px;border-radius:var(--rs);border:1px solid var(--bd2);background:var(--sur);color:var(--tx);cursor:pointer;font-family:inherit;transition:.1s;white-space:nowrap}
+.btn:hover{background:var(--sur2)}
+.btn.ac{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:500}
+.btn.ac:hover{background:#1d4ed8}
+.btn.ac:disabled{opacity:.4;cursor:not-allowed}
+.btn.red{color:var(--red);border-color:transparent;background:transparent;padding:4px 7px;font-size:11px}
+.btn.red:hover{background:#fef2f2}
+.btn.sm{font-size:11px;padding:4px 9px}
+
+/* 진행 오버레이 */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:none;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.ovbox{background:#fff;border-radius:14px;padding:28px 32px;text-align:center;min-width:260px;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.ovbox h3{font-size:15px;font-weight:700;margin-bottom:10px}
+.ovbox p{font-size:12px;color:var(--tx2);line-height:1.7}
+.spinner{width:32px;height:32px;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">수업교안 <b>만들기</b></div>
+  <div class="ver">BRIC · v1.0</div>
+  <div class="hbtns">
+    <button class="btn sm" onclick="selectAll()">전체 선택</button>
+    <button class="btn sm" onclick="clearSel()">선택 해제</button>
+    <button class="btn ac" id="xlsBtn" onclick="doExport()" disabled>📥 xlsx 다운로드</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- 왼쪽: PDF 페이지 -->
+  <div class="lpanel">
+    <div class="ph">PDF 페이지</div>
+    <div class="dropzone" id="dz" onclick="document.getElementById('fi').click()">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <line x1="9" y1="15" x2="15" y2="15"/>
+      </svg>
+      <p>PDF 드래그&드롭<br>또는 클릭해서 업로드</p>
+      <input type="file" id="fi" accept=".pdf" style="display:none">
+    </div>
+    <div class="tscroll">
+      <div class="tgrid" id="tgrid">
+        <div class="tgrid-empty">PDF를 업로드하면<br>페이지가 여기 표시됩니다</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 오른쪽: 행 구성 -->
+  <div class="rpanel">
+    <div class="rbar">
+      <span style="font-size:13px;font-weight:500">행 구성</span>
+      <span class="rbar-hint">활성 행 선택 후 → 왼쪽 페이지 클릭해서 추가</span>
+      <div class="rbar-right">
+        <button class="btn sm" onclick="addRow()">+ 행 추가</button>
+      </div>
+    </div>
+
+    <div class="rscroll" id="rscroll">
+      <div class="guide" id="guide">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <div>PDF를 업로드하면 시작할 수 있어요<br><span style="font-size:11px">수업 교과서 PDF를 넣어보세요</span></div>
+      </div>
+    </div>
+
+    <div class="sbar">
+      <span id="pmsg">준비</span>
+      <span class="chip" id="s1">0행</span>
+      <span class="chip" id="s2">이미지 0개</span>
+      <span class="chip" id="s3">활동셀 0개</span>
+    </div>
+  </div>
+</div>
+
+<!-- 진행 오버레이 -->
+<div class="overlay" id="ov">
+  <div class="ovbox">
+    <div class="spinner"></div>
+    <h3>xlsx 생성 중...</h3>
+    <p id="ovmsg">잠시만 기다려주세요</p>
+  </div>
+</div>
+
+<script>
+// PDF.js worker
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+}
+
+let pages = [], rows = [], activeRow = 0, pdfDoc = null;
+
+// ── 드래그앤드롭 ──
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) loadPDF(f); });
+document.getElementById('fi').addEventListener('change', e => { if (e.target.files[0]) loadPDF(e.target.files[0]); });
+
+async function loadPDF(file) {
+  msg('PDF 로드 중...');
+  const ab = await file.arrayBuffer();
+  pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
+  const n = pdfDoc.numPages;
+  pages = [];
+  const grid = document.getElementById('tgrid');
+  grid.innerHTML = '';
+
+  for (let i = 1; i <= n; i++) {
+    msg(`미리보기 생성 중... ${i}/${n}`);
+    const page = await pdfDoc.getPage(i);
+    const vp = page.getViewport({ scale: 0.33 });
+    const cv = document.createElement('canvas');
+    cv.width = vp.width; cv.height = vp.height;
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    const url = cv.toDataURL('image/jpeg', 0.72);
+    pages.push({ url, num: i, ratio: vp.height / vp.width, used: false });
+
+    const th = document.createElement('div');
+    th.className = 'th'; th.dataset.i = i - 1;
+    th.innerHTML = `<img src="${url}" loading="lazy"><div class="pn">${i}p</div>`;
+    th.onclick = () => addPage(i - 1);
+    grid.appendChild(th);
+  }
+
+  rows = [];
+  document.getElementById('guide').style.display = 'none';
+  addRow();
+  msg(`${n}페이지 로드 완료`);
+  updateBtn();
+}
+
+// ── 행 관리 ──
+function addRow() {
+  rows.push({ pages: [], act: true });
+  activeRow = rows.length - 1;
+  render();
+  updateBtn();
+  setTimeout(() => { const s = document.getElementById('rscroll'); s.scrollTop = s.scrollHeight; }, 60);
+}
+
+function addPage(pi) {
+  if (!rows.length) addRow();
+  if (activeRow >= rows.length) activeRow = rows.length - 1;
+  rows[activeRow].pages.push(pi);
+  pages[pi].used = true;
+  document.querySelectorAll('.th')[pi].classList.add('used');
+  render(); updateBtn();
+}
+
+function rmPage(ri, pos) {
+  const pi = rows[ri].pages[pos];
+  rows[ri].pages.splice(pos, 1);
+  pages[pi].used = false;
+  document.querySelectorAll('.th')[pi].classList.remove('used');
+  render(); updateBtn();
+}
+
+function delRow(ri) {
+  rows[ri].pages.forEach(pi => { pages[pi].used = false; document.querySelectorAll('.th')[pi].classList.remove('used'); });
+  rows.splice(ri, 1);
+  if (activeRow >= rows.length) activeRow = Math.max(0, rows.length - 1);
+  if (!rows.length) addRow(); else render();
+  updateBtn();
+}
+
+function setAct(ri, v) { rows[ri].act = v; render(); }
+
+function selectAll() { pages.forEach((_, i) => { if (!pages[i].used) addPage(i); }); }
+function clearSel() {
+  for (let ri = rows.length - 1; ri >= 0; ri--)
+    [...rows[ri].pages].forEach((_, p) => rmPage(ri, 0));
+}
+
+// ── 미리보기 텍스트 ──
+function colName(i) { return String.fromCharCode(65 + i); }
+function preview(row) {
+  const n = row.pages.length;
+  if (!n) return '(비어있음)';
+  let s = [];
+  for (let i = 0; i < n; i++) {
+    s.push(`${colName(i * 2)}[이미지]`);
+    s.push(`${colName(i * 2 + 1)}[여백]`);
+  }
+  if (row.act) s.push(`${colName(n * 2)}[활동셀]`);
+  return s.join(' ');
+}
+
+// ── 렌더링 ──
+function render() {
+  const area = document.getElementById('rscroll');
+  area.querySelectorAll('.rcard,.addrow').forEach(e => e.remove());
+  const g = document.getElementById('guide');
+  if (g) g.style.display = 'none';
+
+  rows.forEach((row, ri) => {
+    const card = document.createElement('div');
+    card.className = 'rcard' + (ri === activeRow ? ' active' : '');
+    card.onclick = e => {
+      if (!e.target.closest('.rx,.btn,.achk')) { activeRow = ri; render(); }
+    };
+
+    const imgs = row.pages.length === 0
+      ? '<div class="rempty">왼쪽 페이지를 클릭해서 추가</div>'
+      : row.pages.map((pi, pos) =>
+          `<div class="rci"><img src="${pages[pi].url}">
+           <button class="rx" onclick="event.stopPropagation();rmPage(${ri},${pos})">×</button></div>`
+        ).join('');
+
+    card.innerHTML = `
+      <div class="rchead">
+        <span class="rcbadge">${ri + 1}행</span>
+        <span class="rcinfo">${row.pages.length}개 이미지${ri === activeRow ? ' · 편집 중' : ''}</span>
+        <div class="rcbtns">
+          <button class="btn red" onclick="event.stopPropagation();delRow(${ri})">삭제</button>
+        </div>
+      </div>
+      <div class="rcbody">${imgs}</div>
+      <div class="rcfoot">
+        <label class="achk">
+          <input type="checkbox" ${row.act ? 'checked' : ''} onchange="event.stopPropagation();setAct(${ri},this.checked)">
+          마지막 칸에 활동 셀 추가
+          ${row.act ? '<span class="abadge">교사 재구성</span>' : ''}
+        </label>
+      </div>
+      <div class="rcprev">${preview(row)}</div>`;
+    area.appendChild(card);
+  });
+
+  const ab = document.createElement('button');
+  ab.className = 'addrow'; ab.textContent = '+ 새 행 추가'; ab.onclick = addRow;
+  area.appendChild(ab);
+
+  const ti = rows.reduce((s, r) => s + r.pages.length, 0);
+  const ac = rows.filter(r => r.act).length;
+  document.getElementById('s1').textContent = `${rows.length}행`;
+  document.getElementById('s2').textContent = `이미지 ${ti}개`;
+  document.getElementById('s3').textContent = `활동셀 ${ac}개`;
+}
+
+function updateBtn() {
+  document.getElementById('xlsBtn').disabled = !rows.some(r => r.pages.length > 0);
+}
+function msg(t) { document.getElementById('pmsg').textContent = t; }
+
+// ── xlsx 내보내기 (ExcelJS) ──
+async function doExport() {
+  if (!window.ExcelJS) {
+    alert('ExcelJS 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+    return;
+  }
+
+  document.getElementById('ov').classList.add('show');
+  const omsg = document.getElementById('ovmsg');
+
+  try {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('수업교안');
+
+    const IMG_H = 350; // px
+    const IMG_H_PT = Math.round(IMG_H * 0.75); // 포인트
+    const GAP_W = 2;   // 여백 열 너비
+    const ACT_W = 28;  // 활동 셀 열 너비
+    const ACT_H = 90;  // 활동 셀 높이 pt
+
+    let exRow = 1;
+
+    for (let ri = 0; ri < rows.length; ri++) {
+      const row = rows[ri];
+      omsg.textContent = `${ri + 1}행 / ${rows.length}행 처리 중...`;
+
+      if (row.pages.length === 0) {
+        if (row.act) {
+          const r = ws.getRow(exRow);
+          r.height = ACT_H;
+          const c = ws.getCell(exRow, 1);
+          c.value = '✏️ 교사 재구성 메모를 입력하세요';
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFBEB' } };
+          c.border = { top:{style:'thin',color:{argb:'FFFCD34D'}}, bottom:{style:'thin',color:{argb:'FFFCD34D'}}, left:{style:'thin',color:{argb:'FFFCD34D'}}, right:{style:'thin',color:{argb:'FFFCD34D'}} };
+          c.font = { color: { argb: 'FF92400E' }, size: 10 };
+          c.alignment = { wrapText: true, vertical: 'top' };
+          exRow++;
+        }
+        continue;
+      }
+
+      // 각 이미지 처리
+      for (let pi = 0; pi < row.pages.length; pi++) {
+        const pageIdx = row.pages[pi];
+        omsg.textContent = `${ri + 1}행 ${pi + 1}번째 이미지 렌더링 중...`;
+
+        const page = await pdfDoc.getPage(pageIdx + 1);
+        const origVp = page.getViewport({ scale: 1 });
+        const scale = IMG_H / origVp.height;
+        const vp = page.getViewport({ scale });
+        const cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height;
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+
+        // base64로 변환
+        const b64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
+        const imgW = Math.round(vp.width);
+        const imgH = Math.round(vp.height);
+
+        // 열 번호: 이미지는 1,3,5... / 여백은 2,4,6...
+        const imgCol = pi * 2 + 1;
+        const gapCol = pi * 2 + 2;
+
+        // 열 너비 설정
+        ws.getColumn(imgCol).width = Math.round(imgW / 7.5 * 10) / 10;
+        ws.getColumn(gapCol).width = GAP_W;
+
+        // 이미지 삽입
+        const imgId = wb.addImage({ base64: b64, extension: 'jpeg' });
+        ws.addImage(imgId, {
+          tl: { col: imgCol - 1, row: exRow - 1 },
+          ext: { width: imgW, height: imgH },
+          editAs: 'oneCell'
+        });
+      }
+
+      // 활동 셀 (마지막 이미지 다음 열)
+      if (row.act) {
+        const actColIdx = row.pages.length * 2 + 1;
+        ws.getColumn(actColIdx).width = ACT_W;
+        const actCell = ws.getCell(exRow, actColIdx);
+        actCell.value = '✏️ 교사 재구성 메모를 입력하세요';
+        actCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFBEB' } };
+        actCell.border = {
+          top:{style:'thin',color:{argb:'FFFCD34D'}},
+          bottom:{style:'thin',color:{argb:'FFFCD34D'}},
+          left:{style:'thin',color:{argb:'FFFCD34D'}},
+          right:{style:'thin',color:{argb:'FFFCD34D'}}
+        };
+        actCell.font = { color: { argb: 'FF92400E' }, size: 10 };
+        actCell.alignment = { wrapText: true, vertical: 'top' };
+      }
+
+      // 행 높이
+      ws.getRow(exRow).height = IMG_H_PT;
+      exRow++;
+    }
+
+    omsg.textContent = '파일 저장 중...';
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '수업교안.xlsx'; a.click();
+    URL.revokeObjectURL(url);
+
+    msg('✅ 수업교안.xlsx 다운로드 완료! Numbers에서 열어보세요.');
+  } catch (err) {
+    msg('❌ 오류: ' + err.message);
+    console.error(err);
+  }
+
+  document.getElementById('ov').classList.remove('show');
+}
+</script>
+</body>
+</html>
